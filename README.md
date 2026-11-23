@@ -1,28 +1,106 @@
 # gospace
 
-Download X Spaces replays and record live Spaces from the terminal. Build with Go 1.21 or later. Audio downloads require `ffmpeg` on `PATH`.
+Download X Spaces replays and record live Spaces from the terminal.
+
+## Table of contents
+
+- [Quick start](#quick-start)
+- [Installation](#installation)
+- [Installing FFmpeg](#installing-ffmpeg)
+- [Extracting cookies](#extracting-cookies)
+- [Usage](#usage)
+  - [Download a replay with metadata and cover art](#download-a-replay-with-metadata-and-cover-art)
+  - [Record a profile's live Space](#record-a-profiles-live-space)
+  - [Export links and a playlist without downloading audio](#export-links-and-a-playlist-without-downloading-audio)
+  - [Download from a saved playlist URL](#download-from-a-saved-playlist-url)
+
+## Quick start
+
+1. **Get the binary.** Download and extract the asset for your operating system and CPU from [GitHub Releases](https://github.com/pasta-engineers/go-space/releases).
+
+2. **[Install FFmpeg](#installing-ffmpeg).** Skip this step if `ffmpeg -version` already works in your terminal.
+3. **Export your X cookies** to `cookies.txt` using the steps [below](#extracting-cookies).
+4. **Download a Space.** Replace `SPACE_ID` with the ID from your Space link.
+
+   ```sh
+   ./gospace -c cookies.txt -i 'https://x.com/i/spaces/SPACE_ID'
+   ```
+
+   On Windows, build with `go build -o gospace.exe ./cmd/gospace` and use `.\gospace.exe` in PowerShell.
+
+## Installation
+
+To build from source with Go 1.21 or later, run:
 
 ```sh
+git clone https://github.com/pasta-engineers/go-space.git
+cd go-space
 go build -o gospace ./cmd/gospace
-./gospace --help
 ```
 
-Use a Netscape-format X cookie export containing `auth_token` and `ct0` for requests to X.
+## Installing FFmpeg
+
+Audio downloads require `ffmpeg` on your `PATH`.
+
+- **Windows (PowerShell)** — If you have [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/), run `winget install --id Gyan.FFmpeg -e`. For a manual install, get a Windows build from the [FFmpeg download page](https://ffmpeg.org/download.html), extract it, and add the `bin` folder containing `ffmpeg.exe` to your user `Path`.
+- **macOS** — With [Homebrew](https://formulae.brew.sh/formula/ffmpeg) installed, run `brew install ffmpeg`.
+- **Ubuntu or Debian** — Run `sudo apt update` followed by `sudo apt install ffmpeg`. For other distributions, see the [Linux packages on the FFmpeg download page](https://ffmpeg.org/download.html#packages).
+
+Open a new terminal and run `ffmpeg -version`. If it prints version information, gospace can find FFmpeg.
+
+## Extracting cookies
+
+For Space and profile lookups, gospace needs two cookies from your signed-in X session. You can create the Netscape-format file directly in Chrome or Edge.
+
+In chrome, install [get cookies](https://chromewebstore.google.com/detail/cclelndahbckbenkjhflpdbgdldlbecc?utm_source=item-share-cb) extension, open [x.com](x.com) page and sign in, open the extension and export the cookies.
+
+For exporting cookies manually:
+
+1. Sign in to [X](https://x.com/) in your browser.
+2. Open DevTools and select **Application → Storage → Cookies → https://x.com**. See the [Chrome DevTools cookie guide](https://developer.chrome.com/docs/devtools/application/cookies).
+3. Find the `auth_token` and `ct0` rows for `x.com`. Copy each **Value** into the matching row below and save it as plain text named `cookies.txt`. Use one literal tab between fields.
+
+   ```text
+   # Netscape HTTP Cookie File
+   .x.com	TRUE	/	TRUE	0	auth_token	REPLACE_WITH_AUTH_TOKEN
+   .x.com	TRUE	/	TRUE	0	ct0	REPLACE_WITH_CT0
+   ```
+
+Keep `cookies.txt` private because it contains active session credentials. If your X session expires, sign in again and replace both values.
+
+## Usage
+
+### Download a replay with metadata and cover art
 
 ```sh
-./gospace -c cookies.txt -i 'https://x.com/i/spaces/SPACE_ID' -m
-./gospace -c cookies.txt -U 'https://x.com/USERNAME' -e
+./gospace -c cookies.txt -i 'https://x.com/i/spaces/SPACE_ID' -m -e \
+  -o 'recordings/[%(creator_screen_name)s] %(title)s-%(id)s'
 ```
 
-If you already have a playlist URL, pass it directly with `-f` for a master URL or `-d` for a dynamic URL. Add `-M` with a saved metadata JSON file to recover the original title and creator. These inputs can be used without cookies.
+`-m` saves the metadata JSON alongside the audio, and `-e` embeds the creator's profile image when available. The default output stem is `(%(creator_name)s)%(title)s-%(id)s`. Other template fields include `%(start_date)s`, `%(creator_id)s`, and `%(url)s`. Use `%%` for a literal percent sign.
+
+### Record a profile's live Space
 
 ```sh
-./gospace -M saved.json -f 'https://example.com/master.m3u8' -o 'recordings/[%(creator_screen_name)s] %(title)s'
-./gospace -f 'https://example.com/master.m3u8' -o replay -s -p -u
+./gospace -c cookies.txt -U 'https://x.com/USERNAME' -m --write-url master-urls.txt
 ```
 
-The default filename is `(%(creator_name)s)%(title)s-%(id)s`. Templates also support `%(creator_id)s`, `%(creator_screen_name)s`, `%(start_date)s`, and `%(url)s`. Use `%%` for a literal percent sign.
+`-U` looks up a Space the account is currently hosting. `--write-url` appends the master playlist URL to the file. Press Ctrl+C during a live recording to save the audio captured so far.
 
-`-m` saves metadata alongside the audio. `-p` writes a portable `.m3u8` in the working directory. `-k` keeps the recording's intermediate files, and `-l` writes a timestamped log. `--write-url FILE` appends the master URL to a file.
+### Export links and a playlist without downloading audio
 
-Press Ctrl+C during a live Space recording to save the audio captured so far.
+```sh
+./gospace -c cookies.txt -i 'https://x.com/i/spaces/SPACE_ID' -s -u -p -o replay
+```
+
+`-s` skips the audio download, `-u` prints the master URL, and `-p` saves a portable `replay.m3u8` in the current directory. Use `-s -m` when you only need the metadata JSON.
+
+### Download from a saved playlist URL
+
+```sh
+./gospace -M saved.json -f 'https://example.com/master_playlist.m3u8' -o 'replays/%(title)s'
+```
+
+A direct URL works without cookies. Use `-f` for a master URL or `-d` for an X dynamic playlist URL. `-M` supplies saved metadata for naming and tags. If you only have the URL, omit `-M` and use a literal output stem such as `-o replay`.
+
+For diagnostics, combine `-v -l` to show detailed output and save it to a log. Add `-k` to keep intermediate recording files. Run `./gospace --help` for all options.
