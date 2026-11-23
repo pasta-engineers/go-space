@@ -1,3 +1,7 @@
+## Changes
+
+Keep README.md up to date with changes.
+
 ## Commit
 
 Use conventional commits: `<type>(scope): <short description> <optional body>`
