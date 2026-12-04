@@ -93,7 +93,7 @@ Keep `cookies.txt` private because it contains active session credentials. If yo
 ./gospace -c cookies.txt -i 'https://x.com/i/spaces/SPACE_ID' -s -u -p -o replay
 ```
 
-`-s` skips the audio download, `-u` prints the master URL, and `-p` saves a portable `replay.m3u8` in the current directory. Use `-s -m` when you only need the metadata JSON.
+`-s` skips the audio download, `-u` prints the archive playlist URL, and `-p` saves a portable `replay.m3u8` in the current directory. For ended Spaces, gospace uses the replay playlist from X when available. Use `-s -m` when you only need the metadata JSON.
 
 ### Download from a saved playlist URL
 

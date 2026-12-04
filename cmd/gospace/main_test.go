@@ -61,3 +61,27 @@ func TestMetadataOnlyDoesNotRequireReplay(t *testing.T) {
 		t.Fatalf("scheduled stream error = %v", err)
 	}
 }
+
+func TestReplayPlaylistURL(t *testing.T) {
+	const replay = "https://media.example/audio-space/playlist_123.m3u8?type=replay&token=a%2Bb"
+	const masterOverride = "https://media.example/alternate.m3u8"
+	for _, tt := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{name: "use replay URL", want: replay},
+		{name: "honor explicit override", args: []string{"-f", masterOverride}, want: masterOverride},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			args := append([]string{"-s", "-u", "-d", replay, "-o", "replay"}, tt.args...)
+			if err := run(context.Background(), args, &stdout, &stderr); err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.TrimSpace(stdout.String()); got != tt.want {
+				t.Fatalf("playlist URL = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

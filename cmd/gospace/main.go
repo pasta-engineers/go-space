@@ -63,14 +63,14 @@ func parseOptions(args []string, stdout, stderr io.Writer) (options, error) {
 	stringFlag("d", "from-dynamic-url", &o.dynamic, "", "override the dynamic playlist URL")
 	stringFlag("f", "from-master-url", &o.master, "", "override the master playlist URL")
 	stringFlag("o", "output", &o.output, space.DefaultOutput, "output template (default "+space.DefaultOutput+")")
-	stringFlag("", "write-url", &o.writeURL, "", "append the master playlist URL to a file")
+	stringFlag("", "write-url", &o.writeURL, "", "append the archive playlist URL to a file")
 	boolFlag("v", "verbose", &o.verbose, "show detailed diagnostics")
 	boolFlag("s", "skip-download", &o.skip, "skip audio download")
 	boolFlag("k", "keep-files", &o.keep, "keep intermediate recording files")
 	boolFlag("l", "log", &o.logFile, "create a log file")
 	boolFlag("m", "write-metadata", &o.writeMetadata, "save Space metadata JSON")
 	boolFlag("p", "write-playlist", &o.playlist, "save a portable media playlist in the current directory")
-	boolFlag("u", "url", &o.printURL, "print the master playlist URL")
+	boolFlag("u", "url", &o.printURL, "print the archive playlist URL")
 	boolFlag("e", "embed-cover", &o.cover, "embed the creator's profile image as cover art")
 	usage := func(w io.Writer) {
 		fmt.Fprintln(w, "Download and record audio from X Spaces.\n\nUsage: gospace [options]\n\nOptions:")
@@ -228,12 +228,12 @@ func execute(ctx context.Context, o options, stdout, stderr io.Writer) error {
 		return nil
 	}
 
-	master, dynamic, err := streamURLs(ctx, o, meta, api)
+	archive, dynamic, err := streamURLs(ctx, o, meta, api)
 	if err != nil {
 		return err
 	}
 	if o.printURL {
-		if _, err := fmt.Fprintln(stdout, master); err != nil {
+		if _, err := fmt.Fprintln(stdout, archive); err != nil {
 			return err
 		}
 	}
@@ -242,7 +242,7 @@ func execute(ctx context.Context, o options, stdout, stderr io.Writer) error {
 		if err != nil {
 			return err
 		}
-		_, err = fmt.Fprintln(f, master)
+		_, err = fmt.Fprintln(f, archive)
 		if err := errors.Join(err, f.Close()); err != nil {
 			return err
 		}
@@ -251,7 +251,7 @@ func execute(ctx context.Context, o options, stdout, stderr io.Writer) error {
 	client := &http.Client{Timeout: 20 * time.Second}
 	var playlist media.Playlist
 	if o.playlist {
-		playlist, err = media.LoadPlaylist(ctx, client, master)
+		playlist, err = media.LoadPlaylist(ctx, client, archive)
 		if err != nil {
 			return err
 		}
@@ -277,7 +277,7 @@ func execute(ctx context.Context, o options, stdout, stderr io.Writer) error {
 		}
 	}
 	recording := media.Recording{
-		Output: output, Master: master, Dynamic: dynamic, CoverURL: cover,
+		Output: output, Master: archive, Dynamic: dynamic, CoverURL: cover,
 		Title: meta.Title, Artist: meta.CreatorName, EpisodeID: meta.ID,
 		KeepFiles: o.keep, Verbose: o.verbose, Playlist: playlist,
 	}
@@ -365,6 +365,12 @@ func streamURLs(ctx context.Context, o options, meta space.Metadata, api *x.Clie
 		}
 	}
 	if master == "" {
+		if !strings.EqualFold(meta.State, "Running") {
+			// A derived master can point to a transcoded variant whose segment URLs fail.
+			if replay, parseErr := media.WebURL(dynamic); parseErr == nil && replay.Query().Get("type") == "replay" {
+				return dynamic, "", nil
+			}
+		}
 		master, err = media.MasterURL(dynamic)
 		if err != nil {
 			return "", "", err
