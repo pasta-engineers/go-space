@@ -106,3 +106,7 @@ Keep `cookies.txt` private because it contains active session credentials. If yo
 A direct URL works without cookies. Use `-f` for a master URL or `-d` for an X dynamic playlist URL. `-M` supplies saved metadata for naming and tags. If you only have the URL, omit `-M` and use a literal output stem such as `-o replay`.
 
 For diagnostics, combine `-v -l` to show detailed output and save it to a log. Add `-k` to keep intermediate recording files. Run `./gospace --help` for all options.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
