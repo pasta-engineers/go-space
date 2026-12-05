@@ -1,0 +1,51 @@
+name: Release binaries
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - goos: linux
+            binary: gospace
+            archive: gospace-linux-amd64.tar.gz
+          - goos: windows
+            binary: gospace.exe
+            archive: gospace-windows-amd64.zip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build binary
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: amd64
+          CGO_ENABLED: 0
+          BINARY: ${{ matrix.binary }}
+        run: go build -o "$BINARY" ./cmd/gospace
+      - name: Package binary
+        env:
+          GOOS: ${{ matrix.goos }}
+          BINARY: ${{ matrix.binary }}
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          if [ "$GOOS" = windows ]; then
+            zip "$ARCHIVE" "$BINARY"
+          else
+            tar -czf "$ARCHIVE" "$BINARY"
+          fi
+      - name: Upload release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          ARCHIVE: ${{ matrix.archive }}
+        run: gh release upload "$RELEASE_TAG" "$ARCHIVE" --clobber

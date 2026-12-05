@@ -26,9 +26,11 @@ Download X Spaces replays and record live Spaces from the terminal.
    ./gospace -c cookies.txt -i 'https://x.com/i/spaces/SPACE_ID'
    ```
 
-   On Windows, build with `go build -o gospace.exe ./cmd/gospace` and use `.\gospace.exe` in PowerShell.
+   On Windows, use `.\gospace.exe` in PowerShell.
 
 ## Installation
+
+Published releases include Linux and Windows binaries for x86-64 systems.
 
 To build from source with Go 1.21 or later, run:
 
