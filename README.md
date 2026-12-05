@@ -110,3 +110,7 @@ For diagnostics, combine `-v -l` to show detailed output and save it to a log. A
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+## Acknowledgements
+
+HoloArchivists [https://github.com/HoloArchivists/twspace-dl](https://github.com/HoloArchivists/twspace-dl)
